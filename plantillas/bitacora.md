@@ -2,7 +2,9 @@
 
 ## Integrantes y acuerdos
 
-Integrantes Nicolas Troupkos, Lautaro Acevedo y Flavia Duarte. Siguiendo el flujo del proyecto definido en la intranet realizaremos las responsabilidades iniciales. El trabajo entre pares se basara en que cuando un integrante termine su tarea, entre los otros integrantes lo revisaran para no generar inconsistencias en el código.   
+Integrantes: Nicolas Troupkos, Lautaro Acevedo y Flavia Duarte. 
+
+Las responsabilidades iniciales se verán siguiendo el flujo del proyecto definido en la intranet. El trabajo entre pares se basara en que cuando un integrante termine su tarea, entre los otros integrantes lo revisaran para no generar inconsistencias en el código.   
 
 ## Registro de trabajo
 
@@ -12,7 +14,7 @@ Repitan una entrada por sesión relevante.
 - Propósito de la sesión: Reunión Inicial 
 - Cambios realizados y evidencia asociada: Se definio el nombre del grupo y los primeros requisitos del proyecto
 - Decisiones y motivos: -
-- Dificultades y cómo se investigaron:
+- Dificultades y cómo se investigaron: -
 - Uso de IA o ayuda externa y cómo se verificó: -
 - Material generado que se corrigió o descartó y motivo: -
 - Próximos pasos y responsables: Preparar y verificar el entorno
