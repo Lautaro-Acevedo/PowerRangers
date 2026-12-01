@@ -12,9 +12,9 @@ Repitan una entrada por sesión relevante.
 
 - Fecha y participantes: 1/12/26 Nicolas Troupkos, Lautaro Acevedo y Flavia Duarte
 - Propósito de la sesión: Reunión Inicial 
-- Cambios realizados y evidencia asociada: Se definio el nombre del grupo y los primeros requisitos del proyecto
-- Decisiones y motivos: -
-- Dificultades y cómo se investigaron: -
+- Cambios realizados y evidencia asociada: -
+- Decisiones y motivos: Se definio el nombre del grupo junto, los primeros requisitos del proyecto, creación del diagrama de flujo y los primeros pasos de la documentación.
+- Dificultades y cómo se investigaron: Comprender el flujo del proyecto y las consignas especificas, se resolvieron consultando con los docentes. 
 - Uso de IA o ayuda externa y cómo se verificó: -
 - Material generado que se corrigió o descartó y motivo: -
 - Próximos pasos y responsables: Preparar y verificar el entorno
