@@ -8,7 +8,9 @@ Estara definida para Centro Horizonte, una institución educativa ficticia que r
 
 ## Recorrido de una consulta
 
-Incluyan un diagrama o descripción y las responsabilidades de Python, n8n y Gemini.
+Diagrama y las responsabilidades de Python, n8n y Gemini.
+
+![Diagrama de flujo](https://github.com/Lautaro-Acevedo/PowerRangers/blob/main/plantillas/Diagrama%20de%20flujo%20proyecto%20final.drawio.png)
 
 ## Decisiones
 
