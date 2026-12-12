@@ -27,7 +27,7 @@ Prototipo de automatización para la atención y clasificación de consultas edu
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone https://github.com
+   git clone [https://github.com](https://github.com/Lautaro-Acevedo/PowerRangers.git)
    cd PowerRangers
    ```
 
