@@ -1,44 +1,91 @@
-# Sistema inteligente de gestión de consultas — starter
+# Sistema Inteligente de Gestión de Consultas — Centro Horizonte
 
-Este paquete prepara el entorno de trabajo del Centro Horizonte, una institución ficticia. El equipo construirá el procesador Python y el workflow de n8n que utiliza Gemini para responder consultas con evidencia o derivarlas a revisión humana.
+Prototipo de automatización para la atención y clasificación de consultas educativas del Centro Horizonte (cursos, inscripciones, horarios, calendario y certificaciones). El sistema combina un procesador local en Python, un orquestador en n8n y el modelo Gemini para responder consultas con respaldo documental o derivarlas a revisión humana.
 
-## Por dónde empezar
+## Equipo: PowerRangers
 
-1. Consulten la consigna oficial y las tareas del proyecto en la plataforma.
-2. Consulten los [criterios de evaluación](criterios_evaluacion.md).
-3. Comiencen con las tareas de la plataforma y registren las decisiones del equipo. En «Preparar y verificar el entorno», sigan la [guía de inicio](guia_de_inicio.md).
-4. Durante el diseño, la implementación y las pruebas, consulten la [especificación técnica](especificacion_tecnica.md).
+* **Lautaro Acevedo** — Desarrollo de procesador Python, pruebas, prompts de Gemini y persistencia de estados.
+* **Nicolas Troupkos** — Diseño y configuración de workflow en n8n, validación de contrato JSON.
+* **Flavia Duarte** — Documentación.
 
-La plataforma presenta el proyecto y sus tareas. La especificación define el intercambio de datos y los estados; la guía explica cómo preparar y comprobar las herramientas. Este README se actualizará para explicar cómo funciona y cómo se reproduce la solución del equipo.
+## Arquitectura y recorrido de una consulta
 
-## Qué incluye el paquete
+1. **Lectura y control de estado (`processor.py`):** Python lee los archivos `.txt` de `inbox/` (usando el nombre del archivo sin extensión como `id`) y consulta el registro JSON en `data/` para omitir consultas ya finalizadas (`resolved` o `needs_review`) y permitir el reintento de las que quedaron en `error`.
+2. **Transporte HTTP (`http_client.py`):** Envía cada consulta pendiente mediante una petición `POST` con formato `{"id": "...", "question": "..."}` al webhook de producción de n8n.
+3. **Orquestación y contexto (n8n - `workflow.json`):** n8n recibe la solicitud, lee la documentación institucional desde `/files/knowledge/knowledge_base.md` e inyecta su contenido completo en el prompt enviado a Gemini.
+4. **Clasificación y fundamentación (Gemini):** Evalúa la consulta estrictamente frente a la base de conocimiento y devuelve un JSON ajustado al contrato:
+   * **`resolved`:** Si toda la consulta puede responderse con evidencia explícita del documento (incluyendo al menos una sección en `sources`).
+   * **`needs_review`:** Si falta información, la pregunta es ambigua, requiere gestión humana, está fuera de alcance (`fuera_de_alcance`) o contiene múltiples preguntas donde al menos una no puede responderse.
+5. **Validación y persistencia:** Python verifica la estructura, tipos y coherencia del JSON recibido y actualiza el archivo de estados en `data/`.
 
-| Archivo o carpeta | Función |
-|---|---|
-| `compose.yaml` | Instancia local de n8n con versión fijada y volumen persistente |
-| `knowledge/knowledge_base.md` | Documentación sintética del Centro Horizonte |
-| `inbox/consulta_*.txt` | Doce consultas públicas de entrada |
-| `http_client.py` | Función `call_n8n` para el transporte HTTP |
-| `config.example.json` | Configuración local de ejemplo, sin claves |
-| `data/.gitkeep` | Carpeta para los archivos de ejecución locales |
-| `plantillas/` | Modelos vacíos de diseño, bitácora y pruebas |
-| `guia_de_inicio.md` | Preparación, verificaciones del entorno y diagnóstico |
-| `especificacion_tecnica.md` | Contrato JSON y política de estados requeridos para implementar y probar |
-| `criterios_evaluacion.md` | Rúbrica pública y evidencias evaluadas |
+## Requisitos previos
+* **Python 3.10+**
+* **Docker y Docker Compose** (para levantar la instancia local de n8n definida en compose.yaml)
+* **API Key de Google Gemini** configurada como credencial dentro de n8n
 
-El equipo desarrollará `processor.py` y `workflow.json` siguiendo la consigna de la plataforma y la especificación técnica.
+## Instalación y configuración
 
-Pueden usar las plantillas de `plantillas/` para crear los documentos de `docs/` al comenzar el primer hito. Si ya escribieron sus documentos, conserven ese trabajo. Las plantillas no son evidencias de trabajo hasta que el equipo las complete.
+1. **Clonar el repositorio:**
+   ```bash
+   git clone https://github.com
+   cd PowerRangers
+   ```
 
-## Documentación de la solución del equipo
+2. **Levantar el entorno de n8n:**
+   ```bash
+   docker compose up -d
+   ```
+   *(Para más detalles sobre la verificación inicial del entorno, consultar [`guia_de_inicio.md`](guia_de_inicio.md)).*
 
-Durante el proyecto, reemplacen esta sección con información concreta:
+3. **Importar y activar el workflow en n8n:**
+   * Acceder a la interfaz web de n8n (`http://localhost:5678`).
+   * Importar el archivo `workflow.json` del repositorio.
+   * Seleccionar o crear la credencial de **Google Gemini** en el nodo correspondiente.
+   * **Publicar/Activar** el workflow y copiar la **URL de producción** del nodo *Webhook*.
 
-- Nombre del equipo e integrantes.
-- Qué construyeron y cómo recorre el sistema una consulta.
-- Cómo configurar e importar el workflow, seleccionar la credencial y ejecutar el procesador desde una copia limpia. Pueden enlazar la guía común para la instalación.
-- Cómo reproducir las pruebas y dónde consultar sus evidencias.
-- Decisiones, resultados y limitaciones, con enlaces a `docs/diseno.md`, `docs/bitacora.md` y `docs/pruebas.md`.
-- Presentación y demostración en `presentacion/README.md`.
+4. **Configurar el procesador Python:**
+   * Crear el archivo local `config.json` a partir de la plantilla `config.example.json`:
+     ```bash
+     cp config.example.json config.json
+     ```
+   * Editar `config.json` colocando la URL de producción del webhook de n8n y las rutas de entrada/salida correspondientes (sin incluir secretos ni claves API en el repositorio).
 
-Antes de entregar, el README debe describir su solución y contener comandos que hayan comprobado.
+---
+
+## Ejecución del procesador
+
+Para procesar las consultas pendientes de la carpeta `inbox/`, ejecutar desde la raíz del proyecto:
+
+```bash
+python3 processor.py
+```
+
+### Comportamiento esperado entre ejecuciones
+* **Primera ejecución:** Procesa todas las consultas válidas de `inbox/` y guarda los resultados en `data/`.
+* **Ejecuciones posteriores:** Omite automáticamente los IDs con estado `resolved` o `needs_review`, y vuelve a intentar únicamente aquellos en estado `error`.
+* **Casos borde contemplados:**
+  * Si `inbox/` está vacío, finaliza sin realizar peticiones HTTP.
+  * Si un archivo `.txt` está vacío, registra estado `error` localmente sin enviarlo a n8n.
+  * Si falla la conexión o la respuesta incumple el contrato JSON, registra `error` conservando los resultados previos.
+  * Si el archivo de estado en `data/` está corrupto, informa el error en consola y detiene la ejecución sin sobrescribirlo.
+
+---
+
+## Pruebas y evidencias
+
+Para reproducir la batería de pruebas sobre las 12 consultas públicas (`inbox/consulta_001.txt` a `consulta_012.txt`) y verificar casos de error/reintento:
+
+1. Asegurarse de que el workflow esté activo en n8n y que `data/` no contenga ejecuciones previas si se desea una prueba limpia.
+2. Ejecutar `python3 processor.py`.
+3. Inspeccionar el archivo JSON generado en `data/` para validar el cumplimiento del contrato (`id`, `category`, `status`, `answer`, `reason`, `sources`).
+
+Las evidencias de ejecución, casos borde probados y resultados se encuentran documentados en [`docs/pruebas.md`](docs/pruebas.md).
+
+---
+
+## Documentación del proyecto
+
+* **Diseño de la solución y decisiones técnicas:** [`docs/diseno.md`](docs/diseno.md)
+* **Bitácora de trabajo y acuerdos del equipo:** [`docs/bitacora.md`](docs/bitacora.md)
+* **Plan y evidencias de pruebas:** [`docs/pruebas.md`](docs/pruebas.md)
+* **Presentación y demostración:** [`presentacion/README.md`](presentacion/README.md)
