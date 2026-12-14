@@ -15,8 +15,7 @@ Las responsabilidades iniciales se verán siguiendo el flujo del proyecto defini
 - Dificultades y cómo se investigaron: Comprender el flujo del proyecto y las consignas especificas, se resolvieron consultando con los docentes. 
 - Uso de IA o ayuda externa y cómo se verificó: -
 - Material generado que se corrigió o descartó y motivo: Diagrama de flujo.
-- Próximos pasos y responsables: Preparar y verificar el entorno
-
+- Próximos pasos y responsables: Preparar y verificar el entorno\
 
 
 - Fecha y participantes: 8/12/26 Nicolas Troupkos, Lautaro Acevedo y Flavia Duarte
@@ -26,7 +25,7 @@ Las responsabilidades iniciales se verán siguiendo el flujo del proyecto defini
 - Dificultades y cómo se investigaron: Cuando se probo el flujo de n8n empezo a tardar mucho, por un problema de memoria. Se soluciono reiniciando el sistema.
 - Uso de IA o ayuda externa y cómo se verificó: Se utilizó IA para conseguir el prompt adecuado.
 - Material generado que se corrigió o descartó y motivo: Flujo de n8n.
-- Próximos pasos y responsables: Conectar la lectura de consultas externas a n8n.
+- Próximos pasos y responsables: Conectar la lectura de consultas externas a n8n.\
 
 
 
@@ -37,7 +36,7 @@ Las responsabilidades iniciales se verán siguiendo el flujo del proyecto defini
 - Dificultades y cómo se investigaron: -
 - Uso de IA o ayuda externa y cómo se verificó: -
 - Material generado que se corrigió o descartó y motivo: Se corriguio el flujo de n8n, creación de Processor.py.
-- Próximos pasos y responsables: -
+- Próximos pasos y responsables: -\
 
 
 
@@ -48,4 +47,4 @@ Las responsabilidades iniciales se verán siguiendo el flujo del proyecto defini
 - Dificultades y cómo se investigaron: -
 - Uso de IA o ayuda externa y cómo se verificó: -
 - Material generado que se corrigió o descartó y motivo: -
-- Próximos pasos y responsables: -
+- Próximos pasos y responsables: -\
