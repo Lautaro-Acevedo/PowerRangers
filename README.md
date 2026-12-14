@@ -20,8 +20,8 @@ Prototipo de automatización para la atención y clasificación de consultas edu
 
 ## Requisitos previos
 * **Python 3.10+**
-* **Docker y Docker Compose** (para levantar la instancia local de n8n definida en compose.yaml)
-* **API Key de Google Gemini** configurada como credencial dentro de n8n
+* **Docker iniciado, con Compose v2 o posterior, o Docker Desktop con Compose** (para levantar la instancia local de n8n definida en compose.yaml)
+* **API Key de Google Gemini disponible en [Google AI Studio](https://aistudio.google.com/apikey). Modelo previsto: `gemini-3.5-flash-lite`** configurada como credencial dentro de n8n
 
 ## Instalación y configuración
 
@@ -33,10 +33,10 @@ Prototipo de automatización para la atención y clasificación de consultas edu
 
 2. **Levantar el entorno de n8n:**
    ```bash
-   docker compose up -d
+   docker compose up -d --wait
+   docker compose ps
    ```
-   *(Para más detalles sobre la verificación inicial del entorno, consultar [`guia_de_inicio.md`](guia_de_inicio.md)).*
-
+  
 3. **Importar y activar el workflow en n8n:**
    * Acceder a la interfaz web de n8n (`http://localhost:5678`).
    * Importar el archivo `workflow.json` del repositorio.
