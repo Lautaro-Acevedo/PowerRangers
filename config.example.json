@@ -1,5 +1,13 @@
 {
   "webhook_url": "http://127.0.0.1:5678/webhook/consultas",
   "inbox_dir": "inbox",
-  "state_file": "data/state.json"
+  "state_file": "data/state.json",
+  "modo_txt": "auto",
+  "concurrencia": 4,
+  "max_rpm": 10,
+  "max_tpm": 200000,
+  "tokens_base_consulta": 2000,
+  "max_reintentos": 2,
+  "backoff_base": 2.0,
+  "guardar_cada": 5
 }
