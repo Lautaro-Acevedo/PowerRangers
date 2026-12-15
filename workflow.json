@@ -63,7 +63,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const body = $('Webhook').first().json.body ?? {};\nconst expectedId = String(body.id ?? '');\nconst originalQuestion = String(body.question ?? '');\nconst raw = String($input.first().json.output ?? $input.first().json.text ?? '');\n\nconst cleaned = raw\n  .split('```json').join('')\n  .split('```').join('')\n  .replace(/\\r?\\n/g, ' ')\n  .trim();\n\nconst start = cleaned.indexOf('{');\nconst end = cleaned.lastIndexOf('}');\nif (start === -1 || end === -1 || end < start) {\n  return [{\n    json: {\n      id: expectedId,\n      question: originalQuestion,\n      tipo: 'ilegible',\n      pregunta_normalizada: null,\n      motivo: 'El evaluador de entrada no devolvió un JSON válido.'\n    }\n  }];\n}\n\nconst parsed = JSON.parse(cleaned.slice(start, end + 1));\nlet tipo = String(parsed.tipo ?? '').trim().toLowerCase();\nif (!['pregunta', 'no_pregunta', 'ilegible'].includes(tipo)) {\n  tipo = parsed.es_pregunta ? 'pregunta' : 'no_pregunta';\n}\n\nlet preguntaFinal = null;\nif (tipo === 'pregunta') {\n  preguntaFinal = String(parsed.pregunta_normalizada || originalQuestion).trim();\n  if (preguntaFinal && !preguntaFinal.endsWith('?')) {\n    preguntaFinal = `${preguntaFinal}?`;\n  }\n}\n\nconst motivoDefault =\n  tipo === 'ilegible'\n    ? 'La entrada es ilegible o sin sentido.'\n    : tipo === 'no_pregunta'\n    ? 'El texto no formula una pregunta ni solicitud de información.'\n    : 'Pregunta válida normalizada.';\n\nreturn [{\n  json: {\n    id: expectedId,\n    question: originalQuestion,\n    tipo,\n    pregunta_normalizada: preguntaFinal,\n    motivo: String(parsed.motivo || motivoDefault).trim()\n  }\n}];"
+        "jsCode": "const body = $('Webhook').first().json.body ?? {};\nconst expectedId = String(body.id ?? '');\nconst originalQuestion = String(body.question ?? '');\nconst raw = String($input.first().json.output ?? $input.first().json.text ?? '');\n\nconst cleaned = raw\n  .split('```json').join('')\n  .split('```').join('')\n  .replace(/\\r?\\n/g, ' ')\n  .trim();\n\nconst start = cleaned.indexOf('{');\nconst end = cleaned.lastIndexOf('}');\nif (start === -1 || end === -1 || end < start) {\n  return [{\n    json: {\n      id: expectedId,\n      question: originalQuestion,\n      tipo: 'ilegible',\n      pregunta_normalizada: null,\n      motivo: 'El evaluador de entrada no devolvió un JSON válido.'\n    }\n  }];\n}\n\nconst parsed = JSON.parse(cleaned.slice(start, end + 1));\nlet tipo = String(parsed.tipo ?? '').trim().toLowerCase();\nif (!['pregunta', 'no_pregunta', 'ilegible'].includes(tipo)) {\n  tipo = parsed.es_pregunta ? 'pregunta' : 'no_pregunta';\n}\n\nlet preguntaFinal = null;\nif (tipo === 'pregunta') {\n  preguntaFinal = String(parsed.pregunta_normalizada || originalQuestion).trim();\n  if (preguntaFinal && !preguntaFinal.endsWith('?')) {\n    preguntaFinal = `${preguntaFinal}?`;\n  }\n}\n\nreturn [{\n  json: {\n    id: expectedId,\n    question: originalQuestion,\n    tipo,\n    pregunta_normalizada: preguntaFinal,\n    motivo: String(parsed.motivo || '').trim()\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -144,7 +144,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    id: item.id,\n    category: 'fuera_de_alcance',\n    status: 'needs_review',\n    answer: null,\n    reason: item.motivo || 'La entrada no constituye una consulta o pregunta.',\n    sources: []\n  }\n}];"
+        "jsCode": "const item = $input.first().json;\nreturn [{ json: { id: item.id, status: 'no_registro' } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -491,7 +491,7 @@
       "main": [
         [
           {
-            "node": "If",
+            "node": "Respond to Webhook",
             "type": "main",
             "index": 0
           }
@@ -622,12 +622,13 @@
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "0c7cc312-405a-4738-acd2-af09bd5488c9",
+  "versionId": "20f8ac98-56ad-48e1-9f02-25a3dc86c644",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "7709987b73085dd960d4cf6e6e2044d80a19ee350642a3f0f7cff989f7ea0510"
   },
   "nodeGroups": [],
   "id": "iVX9DEwkLvR1SuqY",
-  "tags": []
+  "tags": [],
+  "versionCounter": 190
 }
