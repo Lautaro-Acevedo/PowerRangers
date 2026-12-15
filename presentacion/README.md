@@ -49,10 +49,3 @@ python3 processor.py
 **Qué observar y explicar durante este paso:**
 * **Idempotencia:** El procesador consulta el diccionario de estados en `data/` y **omite automáticamente** todas las consultas que ya finalizaron (`resolved` o `needs_review`), evitando llamadas redundantes a la API y correos duplicados.
 * **Reintento selectivo:** Únicamente las consultas que quedaron en estado `error` vuelven a ser evaluadas en esta segunda corrida.
-
----
-
-### Paso 3: Verificación de casos borde (Opcional / Si el tribunal lo solicita)
-* **Consulta vacía o codificación inválida:** Al incluir un archivo vacío o con codificación corrupta en `inbox/`, Python captura la excepción, registra `status: "error"` con un motivo claro y continúa procesando el resto del lote sin interrumpirse.
-* **Archivo de estado corrupto:** Si el JSON en `data/` contiene sintaxis inválida, `processor.py` informa el error en consola y detiene la ejecución preservando el archivo intacto sin sobrescribirlo.
-* **Entrada no interrogativa o en otro idioma:** Es filtrada por el workflow de n8n y registrada como `needs_review` con `answer: null`.
