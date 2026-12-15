@@ -19,7 +19,7 @@ El alcance del prototipo abarca el procesamiento por lotes de las consultas alma
 
 El flujo de procesamiento se divide en tres carriles de responsabilidad, tal como se muestra en el diagrama:
 
-![Diagrama de flujo](https://github.com/Lautaro-Acevedo/PowerRangers/blob/main/plantillas/Diagrama%20de%20flujo%20proyecto%20final.drawio.png)
+![Diagrama de flujo](https://github.com/Lautaro-Acevedo/PowerRangers/blob/main/docs/Diagrama%20%20final.drawio.png)
 
 ### Responsabilidades por componente
 
