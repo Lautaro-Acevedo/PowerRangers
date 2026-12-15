@@ -19,7 +19,7 @@ Prototipo de automatización para la atención y clasificación de consultas edu
 5. **Validación y persistencia:** Python verifica la estructura, tipos y coherencia del JSON recibido y actualiza el archivo de estados en `data/`.
 
 ## Requisitos previos
-* **Python 3.10+**
+* **Python 3.11+**
 * **Docker y Docker Compose** (para levantar la instancia local de n8n definida en compose.yaml)
 * **API Key de Google Gemini** configurada como credencial dentro de n8n
 
@@ -89,3 +89,12 @@ Las evidencias de ejecución, casos borde probados y resultados se encuentran do
 * **Bitácora de trabajo y acuerdos del equipo:** [`docs/bitacora.md`](docs/bitacora.md)
 * **Plan y evidencias de pruebas:** [`docs/pruebas.md`](docs/pruebas.md)
 * **Presentación y demostración:** [`presentacion/README.md`](presentacion/README.md)
+
+---
+
+## Limitaciones conocidas
+
+* **Ejecución por lotes:** El procesador se ejecuta bajo demanda (`python processor.py`) y no cuenta con un observador continuo de carpeta.
+* **Cobertura de la base de conocimiento:** Las consultas sobre fechas futuras no publicadas, trámites personalizados o temas fuera de `knowledge/knowledge_base.md` se derivan a `needs_review` para atención humana.
+* **Límites de cuota de la API:** El uso del nivel gratuito de Gemini está sujeto a límites de solicitudes por minuto (RPM/TPM), por lo que lotes grandes pueden requerir esperas o reintentos ante errores transitorios.
+* **Alcance del prototipo:** No incluye interfaz gráfica, envío real de correos ni base de datos externa.

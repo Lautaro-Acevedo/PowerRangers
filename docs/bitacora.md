@@ -47,6 +47,6 @@ Las responsabilidades iniciales se verán siguiendo el flujo del proyecto defini
 - Cambios realizados y evidencia asociada: Recapitulación de todo lo realizado hasta el momento; terminar tareas y corregir detalles.
 - Decisiones y motivos: -
 - Dificultades y cómo se investigaron: -
-- Uso de IA o ayuda externa y cómo se verificó: -
+- Uso de IA o ayuda externa y cómo se verificó: Se utilizó IA para ajustar el limitador de tasa (RPM/TPM) y el backoff del pooling en `limitador.py` y `processor.py`; se verificó mediante ejecuciones controladas contra el webhook de n8n con lotes de prueba en `inbox/`.
 - Material generado que se corrigió o descartó y motivo: -
 - Próximos pasos y responsables: -
