@@ -19,9 +19,11 @@ Prototipo de automatización para la atención y clasificación de consultas edu
 5. **Validación y persistencia:** Python verifica la estructura, tipos y coherencia del JSON recibido y actualiza el archivo de estados en `data/`.
 
 ## Requisitos previos
-* **Python 3.10+**
+* **Python 3.11 o posterior en el equipo local. Se puede comprobar con python --version en Windows o python3 --version en Linux, macOS o WSL.**
 * **Docker iniciado, con Compose v2 o posterior, o Docker Desktop con Compose** (para levantar la instancia local de n8n definida en compose.yaml)
-* **API Key de Google Gemini disponible en [Google AI Studio](https://aistudio.google.com/apikey). Modelo previsto: `gemini-3.5-flash-lite`** configurada como credencial dentro de n8n
+* **API Key de Google Gemini, disponible en [Google AI Studio](https://aistudio.google.com/apikey). Modelo previsto: `gemini-3.5-flash-lite`** configurada como credencial dentro de n8n
+
+En Windows utilizar PowerShell. Los comandos de Docker de esta guía también funcionan en Linux, macOS y WSL.
 
 ## Instalación y configuración
 
@@ -32,6 +34,7 @@ Prototipo de automatización para la atención y clasificación de consultas edu
    ```
 
 2. **Levantar el entorno de n8n:**
+   * Abrir una terminal en la carpeta que contiene compose.yaml. Ejecutar:
    ```bash
    docker compose up -d --wait
    docker compose ps
@@ -51,6 +54,7 @@ Prototipo de automatización para la atención y clasificación de consultas edu
    * Editar `config.json` colocando la URL de producción del webhook de n8n y las rutas de entrada/salida correspondientes (sin incluir secretos ni claves API en el repositorio).
 
 ---
+
 
 ## Ejecución del procesador
 
