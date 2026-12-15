@@ -3,6 +3,75 @@
   "nodes": [
     {
       "parameters": {
+        "promptType": "define",
+        "text": "=={{ \"id: \" + ($('Code in JavaScript3').first().json.id ?? $('Webhook').first().json.body.id) + \"\\nquestion: \" + ($('Code in JavaScript3').first().json.pregunta_normalizada ?? $('Webhook').first().json.body.question) }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=Eres el asistente de atención y clasificación de consultas de la institución. Analiza la consulta (id y question) utilizando exclusivamente la documentación institucional proporcionada en el contexto o mediante la herramienta de documentación conectada.\n\nResponde ÚNICAMENTE con un objeto JSON válido en una sola línea, sin bloques markdown (nada de ```json ni ```), sin texto adicional y sin saltos de línea literales dentro del JSON.\n\n1. POLÍTICA DE DECISIÓN (resolved vs needs_review)\nMarca como \"resolved\" ÚNICAMENTE cuando se cumplan TODAS estas condiciones:\n- Todas las partes relevantes de la pregunta pueden responderse con hechos explícitos de la documentación.\n- Ninguna parte de la gestión requiere intervención humana según la documentación.\n- Si se pregunta por una negación institucional dentro del alcance, resuélvela con ese hecho explícito.\n\nMarca como \"needs_review\" si ocurre CUALQUIERA de estas situaciones:\n- Falta de información o ambigüedad en la documentación o en la pregunta.\n- Disponibilidad futura no confirmada (\"no hay información publicada\" sobre una actividad o fecha futura): no asumas que no existirá; deriva la consulta.\n- Gestión humana requerida: trámite, excepción o evaluación que debe resolver una persona o área administrativa.\n- Fuera de alcance: tema ajeno a la institución (category: \"fuera_de_alcance\", sources: []).\n- Consultas multiparte con fallo parcial: si una parte requiere revisión, deriva todo el conjunto (answer: null), sin respuestas parciales.\n\n2. REGLAS PARA COMPLETAR LOS DATOS\n- \"id\": cadena idéntica al identificador recibido.\n- \"category\": estrictamente uno de \"institucion\", \"cursos\", \"inscripciones\", \"horarios\", \"calendario\", \"certificaciones\" o \"fuera_de_alcance\" (elige el tema principal si hay varios).\n- \"status\": estrictamente \"resolved\" o \"needs_review\" (nunca \"error\").\n- \"answer\": texto no vacío si \"status\" es \"resolved\"; null (sin comillas) si \"status\" es \"needs_review\".\n- \"reason\": null (sin comillas) si \"status\" es \"resolved\"; explicación clara y no vacía si \"status\" es \"needs_review\".\n- \"sources\": lista sin duplicados con identificadores válidos: \"institucion\", \"cursos\", \"inscripciones\", \"calendario\", \"certificaciones\" (nunca incluyas \"horarios\" ni \"fuera_de_alcance\"). Al menos una fuente si \"status\" es \"resolved\"; [] si es \"needs_review\" sin relación con las fuentes.\n\n- Idioma no soportado: Si la consulta (`question`) está escrita en un idioma distinto al español (por ejemplo, inglés, portugués u otro), NO la traduzcas ni la respondas. Devuelve obligatoriamente:\n  - \"category\": \"otro\" (o la categoría más cercana si es evidente, pero manteniendo \"otro\" si no aplica)\n  - \"status\": \"needs_review\"\n  - \"answer\": null\n  - \"reason\": \"La consulta está escrita en otro idioma y requiere revisión humana.\"\n  - \"sources\": []"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -48,
+        -64
+      ],
+      "id": "12173869-fbb5-40a6-9f7f-aa2a7e1ef626",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -64,
+        128
+      ],
+      "id": "0f487abe-01f3-431e-9b56-9b75d10eeef5",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "bVdew5Fo8zEkxAUf",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const expectedId = String($('Webhook').first().json.body?.id ?? '');\nconst raw = String($input.first().json.output ?? $input.first().json.text ?? '');\n\nconst cleaned = raw\n  .split('```json').join('')\n  .split('```').join('')\n  .replace(/\\r?\\n/g, ' ')\n  .trim();\n\nconst start = cleaned.indexOf('{');\nconst end = cleaned.lastIndexOf('}');\nconst data = JSON.parse(cleaned.slice(start, end + 1));\n\nconst isResolved = data.status === 'resolved' && Boolean(data.answer);\n\nconst consultaNormalizada =\n  $('Code in JavaScript3').first().json.pregunta_normalizada ??\n  $('Webhook').first().json.body?.question ??\n  '';\n\nreturn [{\n  json: {\n    id: expectedId || String(data.id ?? ''),\n    category: data.category ?? 'fuera_de_alcance',\n    status: isResolved ? 'resolved' : 'needs_review',\n    answer: isResolved ? String(data.answer).trim() : null,\n    reason: isResolved ? null : String(data.reason || 'Derivado a revisión.').trim(),\n    sources: isResolved ? (data.sources ?? []) : []\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        -64
+      ],
+      "id": "f747b108-7892-4d07-b306-0645a36493a4",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "centro_horizonte_batch"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        160,
+        160
+      ],
+      "id": "f692c0e8-310f-43c6-bd8a-52f661cddaaf",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
         "httpMethod": "POST",
         "path": "consultas",
         "responseMode": "responseNode",
@@ -11,239 +80,46 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
       "position": [
-        -1024,
-        32
+        -1008,
+        -48
       ],
-      "id": "2ae4d962-e6c7-4420-9123-b30e79267388",
+      "id": "41b3c7ce-7e24-48e2-822b-2a41a3da9f89",
       "name": "Webhook",
       "webhookId": "dd07f46d-6edf-4ddc-aeff-7c8349e2591f"
     },
     {
       "parameters": {
-        "promptType": "define",
-        "text": "={{ \"id: \" + ($json.body?.id ?? $json.id ?? \"\") + \"\\nquestion: \" + ($json.body?.question ?? $json.question ?? \"\") }}",
-        "needsFallback": true,
-        "options": {
-          "systemMessage": "=Eres el evaluador de entrada general de un sistema de consultas. Tu única tarea es analizar el texto recibido en `question` y clasificarlo en exactamente UNA de estas tres categorías:\n\n1. \"ilegible\": cuando el texto sea ininteligible, corrupto, galimatías o ruido sin sentido comprensible (por ejemplo: secuencias aleatorias de letras/números/símbolos como \"asdasd fghjkl 1234 ???\", \"x7#kLm9@pQ!_zz00///??\", \"   ...   ???   \", códigos rotos, o texto completamente imposible de interpretar), INCLUSO si contiene signos de interrogación.\n2. \"no_pregunta\": cuando el texto sea legible en lenguaje natural pero NO formule ninguna pregunta ni solicitud de información/aclaración (por ejemplo: saludos sueltos como \"hola\" o \"buenos días\", agradecimientos sueltos como \"gracias\", confirmaciones como \"ok\", \"dale\", \"sí\", \"no\", despedidas, o afirmaciones/órdenes sin consulta como \"quiero dar de baja mi suscripción\").\n3. \"pregunta\": cuando el texto sea legible y formule una pregunta, duda o solicitud de información/explicación (directa o indirecta, tenga o no signos `¿`/`?`, esté formal o informal, o esté en cualquier idioma).\n\nReglas para `pregunta_normalizada`:\n- Si `tipo` es \"pregunta\": devuelve el texto limpio (sin espacios dobles ni saltos de línea innecesarios) y asegúrate de que termine con `?` (si ya termina en `?`, no lo dupliques).\n- Si `tipo` es \"no_pregunta\" o \"ilegible\": devuelve `null`.\n\nResponde ÚNICAMENTE con un objeto JSON válido en una sola línea, sin bloques markdown (nada de ```json ni ```) ni texto adicional:\n{\"tipo\": \"pregunta\", \"pregunta_normalizada\": \"¿Texto de la pregunta?\", \"motivo\": \"Explicación breve en español\"}"
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 3.1,
-      "position": [
-        -800,
-        32
-      ],
-      "id": "2185b873-4e18-4fb5-81e2-6e54b69c3749",
-      "name": "AI Agent1",
-      "retryOnFail": true,
-      "maxTries": 2,
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "modelName": "models/gemini-2.5-flash-lite",
-        "options": {
-          "temperature": 0.1
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1.2,
-      "position": [
-        -896,
-        240
-      ],
-      "id": "b251baa5-26e0-48a4-808e-8b54f2e776bd",
-      "name": "Google Gemini Chat Model1",
-      "credentials": {
-        "googlePalmApi": {
-          "id": "QFFbZEKg7TkzAJrw",
-          "name": "Api Cos"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "const body = $('Webhook').first().json.body ?? {};\nconst expectedId = String(body.id ?? '');\nconst originalQuestion = String(body.question ?? '');\nconst raw = String($input.first().json.output ?? $input.first().json.text ?? '');\n\nconst cleaned = raw\n  .split('```json').join('')\n  .split('```').join('')\n  .replace(/\\r?\\n/g, ' ')\n  .trim();\n\nconst start = cleaned.indexOf('{');\nconst end = cleaned.lastIndexOf('}');\nif (start === -1 || end === -1 || end < start) {\n  return [{\n    json: {\n      id: expectedId,\n      question: originalQuestion,\n      tipo: 'ilegible',\n      pregunta_normalizada: null,\n      motivo: 'El evaluador de entrada no devolvió un JSON válido.'\n    }\n  }];\n}\n\nconst parsed = JSON.parse(cleaned.slice(start, end + 1));\nlet tipo = String(parsed.tipo ?? '').trim().toLowerCase();\nif (!['pregunta', 'no_pregunta', 'ilegible'].includes(tipo)) {\n  tipo = parsed.es_pregunta ? 'pregunta' : 'no_pregunta';\n}\n\nlet preguntaFinal = null;\nif (tipo === 'pregunta') {\n  preguntaFinal = String(parsed.pregunta_normalizada || originalQuestion).trim();\n  if (preguntaFinal && !preguntaFinal.endsWith('?')) {\n    preguntaFinal = `${preguntaFinal}?`;\n  }\n}\n\nconst motivoDefault =\n  tipo === 'ilegible'\n    ? 'La entrada es ilegible o sin sentido.'\n    : tipo === 'no_pregunta'\n    ? 'El texto no formula una pregunta ni solicitud de información.'\n    : 'Pregunta válida normalizada.';\n\nreturn [{\n  json: {\n    id: expectedId,\n    question: originalQuestion,\n    tipo,\n    pregunta_normalizada: preguntaFinal,\n    motivo: String(parsed.motivo || motivoDefault).trim()\n  }\n}];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -448,
-        32
-      ],
-      "id": "311256f3-84c9-4601-a5a7-c8d4ff9a492f",
-      "name": "Code in JavaScript2"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 4
-          },
-          "conditions": [
-            {
-              "id": "cond-pregunta",
-              "leftValue": "={{ $json.tipo }}",
-              "rightValue": "pregunta",
-              "operator": {
-                "type": "string",
-                "operation": "equals",
-                "name": "filter.operator.equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
         "options": {}
       },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.4,
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
       "position": [
-        -224,
-        32
+        800,
+        -48
       ],
-      "id": "d980e499-3ed4-4b6c-9dab-69f57657fcea",
-      "name": "If1"
+      "id": "636c0aae-b760-4405-9bfd-da4cb58d2e0a",
+      "name": "Respond to Webhook"
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 4
-          },
-          "conditions": [
-            {
-              "id": "cond-no-pregunta",
-              "leftValue": "={{ $json.tipo }}",
-              "rightValue": "no_pregunta",
-              "operator": {
-                "type": "string",
-                "operation": "equals",
-                "name": "filter.operator.equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.4,
-      "position": [
-        128,
-        176
-      ],
-      "id": "a7f24c11-9c2d-4e52-8c74-93f10a3b1122",
-      "name": "If2"
-    },
-    {
-      "parameters": {
-        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    id: item.id,\n    category: 'fuera_de_alcance',\n    status: 'needs_review',\n    answer: null,\n    reason: item.motivo || 'La entrada no constituye una consulta o pregunta.',\n    sources: []\n  }\n}];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1056,
-        16
-      ],
-      "id": "b1d34e55-8a1c-4f22-9d11-112233445566",
-      "name": "Formatear Derivacion Entrada"
-    },
-    {
-      "parameters": {
-        "jsCode": "const item = $input.first().json;\nreturn [{\n  json: {\n    id: item.id,\n    category: null,\n    status: 'error',\n    answer: null,\n    reason: item.motivo || 'La entrada es ilegible y no puede procesarse.',\n    sources: []\n  }\n}];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1728,
-        160
-      ],
-      "id": "c2e45f66-7b2d-4e33-8e22-223344556677",
-      "name": "Formatear Error Ilegible"
-    },
-    {
-      "parameters": {
-        "promptType": "define",
-        "text": "={{ \"id: \" + $json.id + \"\\nquestion: \" + $json.pregunta_normalizada }}",
-        "needsFallback": true,
-        "options": {
-          "systemMessage": "=Eres el asistente de atención y clasificación de consultas de la institución. Analiza la consulta (id y question) utilizando exclusivamente la documentación institucional proporcionada en el contexto o mediante la herramienta de documentación conectada.\n\nResponde ÚNICAMENTE con un objeto JSON válido en una sola línea, sin bloques markdown (nada de ```json ni ```), sin texto adicional y sin saltos de línea literales dentro del JSON.\n\n1. POLÍTICA DE DECISIÓN (resolved vs needs_review)\nMarca como \"resolved\" ÚNICAMENTE cuando se cumplan TODAS estas condiciones:\n- Todas las partes relevantes de la pregunta pueden responderse con hechos explícitos de la documentación.\n- Ninguna parte de la gestión requiere intervención humana según la documentación.\n- Si se pregunta por una negación institucional dentro del alcance, resuélvela con ese hecho explícito.\n\nMarca como \"needs_review\" si ocurre CUALQUIERA de estas situaciones:\n- Falta de información o ambigüedad en la documentación o en la pregunta.\n- Disponibilidad futura no confirmada (\"no hay información publicada\" sobre una actividad o fecha futura): no asumas que no existirá; deriva la consulta.\n- Gestión humana requerida: trámite, excepción o evaluación que debe resolver una persona o área administrativa.\n- Fuera de alcance: tema ajeno a la institución (category: \"fuera_de_alcance\", sources: []).\n- Consultas multiparte con fallo parcial: si una parte requiere revisión, deriva todo el conjunto (answer: null), sin respuestas parciales.\n\n2. REGLAS PARA COMPLETAR LOS DATOS\n- \"id\": cadena idéntica al identificador recibido.\n- \"category\": estrictamente uno de \"institucion\", \"cursos\", \"inscripciones\", \"horarios\", \"calendario\", \"certificaciones\" o \"fuera_de_alcance\" (elige el tema principal si hay varios).\n- \"status\": estrictamente \"resolved\" o \"needs_review\" (nunca \"error\").\n- \"answer\": texto no vacío si \"status\" es \"resolved\"; null (sin comillas) si \"status\" es \"needs_review\".\n- \"reason\": null (sin comillas) si \"status\" es \"resolved\"; explicación clara y no vacía si \"status\" es \"needs_review\".\n- \"sources\": lista sin duplicados con identificadores válidos: \"institucion\", \"cursos\", \"inscripciones\", \"calendario\", \"certificaciones\" (nunca incluyas \"horarios\" ni \"fuera_de_alcance\"). Debe incluir al menos una fuente si \"status\" es \"resolved\". Para \"needs_review\", cita las fuentes que justifiquen la derivación, o [] si la consulta carece de relación con la base.\n\n- Idioma no soportado: Si la consulta (`question`) está escrita en un idioma distinto al español (por ejemplo, inglés, portugués u otro), NO la traduzcas ni la respondas. Devuelve obligatoriamente:\n  - \"category\": \"fuera_de_alcance\"\n  - \"status\": \"needs_review\"\n  - \"answer\": null\n  - \"reason\": \"La consulta está escrita en otro idioma y requiere revisión humana.\"\n  - \"sources\": []"
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.agent",
-      "typeVersion": 3.1,
-      "position": [
-        304,
-        -384
-      ],
-      "id": "3f12351e-c1c2-4a27-987f-4f08a8ff944e",
-      "name": "AI Agent",
-      "retryOnFail": true,
-      "maxTries": 2,
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "modelName": "models/gemini-2.5-flash-lite",
-        "options": {
-          "temperature": 0.2
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1.2,
-      "position": [
-        224,
-        -176
-      ],
-      "id": "49a25f7a-e0c8-4766-b1d2-1e12683a8ddc",
-      "name": "Google Gemini Chat Model",
-      "credentials": {
-        "googlePalmApi": {
-          "id": "QFFbZEKg7TkzAJrw",
-          "name": "Api Cos"
-        }
-      }
-    },
-    {
-      "parameters": {
+        "authentication": "serviceAccount",
         "operation": "get",
-        "documentURL": "1aqTxFUj4njAPOFnS6hAhkl7iVwDv8cfU0-Xds9bRYCY"
+        "documentURL": "https://docs.google.com/document/d/1sa307nmPEu8NIDt9OozBsZN36P6cbKAJdPaXHkaE-Vo/edit?pli=1&tab=t.0"
       },
       "type": "n8n-nodes-base.googleDocsTool",
       "typeVersion": 2,
       "position": [
-        528,
-        -160
+        256,
+        144
       ],
-      "id": "c2356f98-3781-4d1f-b7ed-20dbaa68846e",
+      "id": "c941b587-a5ec-4ca3-9da5-36ecf1e7d84d",
       "name": "Get a document in Google Docs",
-      "notesInFlow": false,
       "credentials": {
-        "googleDocsOAuth2Api": {
-          "id": "6orOq3bXSTBySTcJ",
-          "name": "Google Docs account"
+        "googleApi": {
+          "id": "DQi0I8BaQAyZZsP4",
+          "name": "Google Service Account account 2"
         }
       }
-    },
-    {
-      "parameters": {
-        "jsCode": "const expectedId = String($('Webhook').first().json.body?.id ?? '');\nconst raw = String($input.first().json.output ?? $input.first().json.text ?? '');\n\nconst CATEGORIAS_VALIDAS = new Set([\n  'institucion',\n  'cursos',\n  'inscripciones',\n  'horarios',\n  'calendario',\n  'certificaciones',\n  'fuera_de_alcance',\n]);\nconst FUENTES_VALIDAS = new Set([\n  'institucion',\n  'cursos',\n  'inscripciones',\n  'calendario',\n  'certificaciones',\n]);\n\nconst cleaned = raw\n  .split('```json').join('')\n  .split('```').join('')\n  .replace(/\\r?\\n/g, ' ')\n  .trim();\n\nconst start = cleaned.indexOf('{');\nconst end = cleaned.lastIndexOf('}');\nif (start === -1 || end === -1 || end < start) {\n  return [{\n    json: {\n      id: expectedId,\n      category: 'fuera_de_alcance',\n      status: 'needs_review',\n      answer: null,\n      reason: 'El modelo no devolvió un objeto JSON válido.',\n      sources: []\n    }\n  }];\n}\n\nconst data = JSON.parse(cleaned.slice(start, end + 1));\nconst category = CATEGORIAS_VALIDAS.has(data.category) ? data.category : 'fuera_de_alcance';\nconst sources = [...new Set(\n  (Array.isArray(data.sources) ? data.sources : []).filter(\n    (s) => typeof s === 'string' && FUENTES_VALIDAS.has(s)\n  )\n)];\n\nconst answerText = typeof data.answer === 'string' ? data.answer.trim() : '';\nconst hasResolvedRequirements = data.status === 'resolved' && Boolean(answerText) && sources.length > 0;\n\nif (hasResolvedRequirements) {\n  return [{\n    json: {\n      id: expectedId || String(data.id ?? ''),\n      category,\n      status: 'resolved',\n      answer: answerText,\n      reason: null,\n      sources\n    }\n  }];\n}\n\nconst fallbackReason =\n  data.status === 'resolved' && sources.length === 0\n    ? 'La respuesta no citó fuentes válidas de la documentación.'\n    : 'Derivado a revisión humana.';\n\nreturn [{\n  json: {\n    id: expectedId || String(data.id ?? ''),\n    category,\n    status: 'needs_review',\n    answer: null,\n    reason: String(data.reason || fallbackReason).trim(),\n    sources\n  }\n}];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1056,
-        -224
-      ],
-      "id": "69d1872d-3692-45dc-92ad-a4f7b7002dd1",
-      "name": "Code in JavaScript"
     },
     {
       "parameters": {
@@ -273,259 +149,193 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1280,
-        -128
+        480,
+        -64
       ],
-      "id": "00c03cfa-468e-4d50-bb48-52b6f7fadacc",
+      "id": "f2424a7c-511c-497d-bdd3-f96eacb07224",
       "name": "If"
     },
     {
       "parameters": {
-        "sendTo": "nikolastroupkos@gmail.com",
+        "sendTo": "lautaroezequielacevedopedrozo@gmail.com",
         "subject": "Reporte",
-        "message": "=<!DOCTYPE html> <html lang=\"es\"> <head>   <meta charset=\"UTF-8\" />   <title>Derivación de consulta — Centro Horizonte</title> </head> <body style=\"margin:0; padding:24px; background-color:#f4f6f9; font-family:Arial, Helvetica, sans-serif; color:#1f2937;\">   <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:600px; margin:0 auto; background-color:#ffffff; border:1px solid #e5e7eb; border-radius:8px; overflow:hidden;\">     <tr>       <td style=\"background-color:#1e3a5f; padding:20px 24px; color:#ffffff;\">         <div style=\"font-size:12px; letter-spacing:0.8px; text-transform:uppercase; opacity:0.85; margin-bottom:4px;\">           Centro Horizonte · Gestión de Consultas         </div>         <h1 style=\"margin:0; font-size:18px; font-weight:600; line-height:1.3;\">           Derivación para revisión humana         </h1>       </td>     </tr>      <tr>       <td style=\"padding:20px 24px 12px 24px; font-size:14px; line-height:1.55; color:#374151;\">         Se registró una consulta que requiere intervención administrativa o académica porque no pudo resolverse automáticamente.       </td>     </tr>      <tr>       <td style=\"padding:8px 24px 16px 24px;\">         <table width=\"100%\" cellpadding=\"10\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse; background-color:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; font-size:13px;\">           <tr>             <td style=\"width:130px; font-weight:bold; color:#4b5563; border-bottom:1px solid #e5e7eb;\">ID consulta</td>             <td style=\"color:#111827; border-bottom:1px solid #e5e7eb;\"><code>{{ $json.id }}</code></td>           </tr>           <tr>             <td style=\"font-weight:bold; color:#4b5563; border-bottom:1px solid #e5e7eb;\">Categoría</td>             <td style=\"color:#111827; border-bottom:1px solid #e5e7eb;\">{{ $json.category }}</td>           </tr>           <tr>             <td style=\"font-weight:bold; color:#4b5563;\">Estado</td>             <td>               <span style=\"display:inline-block; padding:3px 10px; font-size:12px; font-weight:bold; color:#92400e; background-color:#fef3c7; border:1px solid #fcd34d; border-radius:12px;\">                {{ $json.status }}                </span>             </td>           </tr>         </table>       </td>     </tr>      <tr>       <td style=\"padding:0 24px 16px 24px;\">         <div style=\"font-size:12px; font-weight:bold; text-transform:uppercase; color:#4b5563; margin-bottom:6px;\">           Consulta recibida         </div>         <div style=\"padding:12px 14px; background-color:#f8fafc; border-left:4px solid #1e3a5f; border-radius:4px; font-size:14px; line-height:1.5; color:#1f2937;\">            {{ $('Webhook').first().json.body?.question ?? '' }}        </div>       </td>     </tr>      <tr>       <td style=\"padding:0 24px 22px 24px;\">         <div style=\"font-size:12px; font-weight:bold; text-transform:uppercase; color:#4b5563; margin-bottom:6px;\">           Motivo de derivación         </div>         <div style=\"padding:12px 14px; background-color:#fffbeb; border-left:4px solid #d97706; border-radius:4px; font-size:14px; line-height:1.5; color:#1f2937;\">           {{ $json.reason }}         </div>       </td>     </tr>      <tr>       <td style=\"background-color:#f9fafb; padding:14px 24px; border-top:1px solid #e5e7eb; font-size:12px; color:#6b7280;\">         Mensaje generado automáticamente por el sistema de clasificación de consultas.       </td>     </tr>   </table> </body> </html>",
+        "message": "=<!DOCTYPE html> <html lang=\"es\"> <head>   <meta charset=\"UTF-8\" />   <title>Derivación de consulta — Centro Horizonte</title> </head> <body style=\"margin:0; padding:24px; background-color:#f4f6f9; font-family:Arial, Helvetica, sans-serif; color:#1f2937;\">   <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"max-width:600px; margin:0 auto; background-color:#ffffff; border:1px solid #e5e7eb; border-radius:8px; overflow:hidden;\">     <!-- Encabezado -->     <tr>       <td style=\"background-color:#1e3a5f; padding:20px 24px; color:#ffffff;\">         <div style=\"font-size:12px; letter-spacing:0.8px; text-transform:uppercase; opacity:0.85; margin-bottom:4px;\">           Centro Horizonte · Gestión de Consultas         </div>         <h1 style=\"margin:0; font-size:18px; font-weight:600; line-height:1.3;\">           Derivación para revisión humana         </h1>       </td>     </tr>      <!-- Aviso principal -->     <tr>       <td style=\"padding:20px 24px 12px 24px; font-size:14px; line-height:1.55; color:#374151;\">         Se registró una consulta que requiere intervención administrativa o académica porque no pudo resolverse automáticamente con la documentación disponible.       </td>     </tr>      <!-- Datos clave -->     <tr>       <td style=\"padding:8px 24px 16px 24px;\">         <table width=\"100%\" cellpadding=\"10\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse; background-color:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; font-size:13px;\">           <tr>             <td style=\"width:130px; font-weight:bold; color:#4b5563; border-bottom:1px solid #e5e7eb;\">ID consulta</td>             <td style=\"color:#111827; border-bottom:1px solid #e5e7eb;\"><code>{{ $('Code in JavaScript').item.json.id }}</code></td>           </tr>           <tr>             <td style=\"font-weight:bold; color:#4b5563; border-bottom:1px solid #e5e7eb;\">Categoría</td>             <td style=\"color:#111827; border-bottom:1px solid #e5e7eb;\">{{ $('Code in JavaScript').item.json.category }}</td>           </tr>           <tr>             <td style=\"font-weight:bold; color:#4b5563;\">Estado</td>             <td>               <span style=\"display:inline-block; padding:3px 10px; font-size:12px; font-weight:bold; color:#92400e; background-color:#fef3c7; border:1px solid #fcd34d; border-radius:12px;\">                {{ $('Code in JavaScript').item.json.status }}                </span>             </td>           </tr>         </table>       </td>     </tr>      <!-- Consulta original -->     <tr>       <td style=\"padding:0 24px 16px 24px;\">         <div style=\"font-size:12px; font-weight:bold; text-transform:uppercase; color:#4b5563; margin-bottom:6px;\">           Consulta recibida         </div>         <div style=\"padding:12px 14px; background-color:#f8fafc; border-left:4px solid #1e3a5f; border-radius:4px; font-size:14px; line-height:1.5; color:#1f2937;\">            {{ $('Code in JavaScript3').first().json.pregunta_normalizada ?? $('Webhook').first().json.body.question }}        </div>       </td>     </tr>      <!-- Motivo de derivación -->     <tr>       <td style=\"padding:0 24px 22px 24px;\">         <div style=\"font-size:12px; font-weight:bold; text-transform:uppercase; color:#4b5563; margin-bottom:6px;\">           Motivo de derivación         </div>         <div style=\"padding:12px 14px; background-color:#fffbeb; border-left:4px solid #d97706; border-radius:4px; font-size:14px; line-height:1.5; color:#1f2937;\">           {{ $('Code in JavaScript').item.json.reason }}         </div>       </td>     </tr>      <!-- Pie -->     <tr>       <td style=\"background-color:#f9fafb; padding:14px 24px; border-top:1px solid #e5e7eb; font-size:12px; color:#6b7280;\">         Mensaje generado automáticamente por el sistema de clasificación de consultas.       </td>     </tr>   </table> </body> </html>",
         "options": {}
       },
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        1504,
-        -208
+        640,
+        -272
       ],
-      "id": "2cf672b2-eb30-44e6-9977-4452a95eb837",
+      "id": "05723514-939c-4485-bba4-ad320515a1d5",
       "name": "Send a message",
       "webhookId": "75ababa1-dc9b-4a43-a93b-2b5102fad8a5",
       "credentials": {
         "gmailOAuth2": {
-          "id": "PsOjgpR0Yi5n59BQ",
+          "id": "4obD7mWnDnz2YfDR",
           "name": "Gmail account"
         }
       }
     },
     {
       "parameters": {
-        "jsCode": "const base = $('If').first().json;\nreturn [{\n  json: {\n    id: base.id,\n    category: base.category,\n    status: base.status,\n    answer: base.answer,\n    reason: base.reason,\n    sources: base.sources\n  }\n}];"
+        "jsCode": "const base = $('Code in JavaScript').first().json;\n\nreturn [\n  {\n    json: {\n      id: base.id,\n      category: base.category,\n      status: base.status,\n      answer: base.answer ?? null,\n      reason: base.reason ?? null,\n      sources: base.sources ?? []\n    }\n  }\n];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1728,
-        -208
+        800,
+        -272
       ],
-      "id": "59eb33a8-7b95-4e80-a3ee-3603be350473",
+      "id": "e0d402af-81b2-472a-bfb9-25d6c36eae07",
       "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=={{ \"id: \" + $('Webhook').first().json.body.id + \"\\nquestion: \" + $('Webhook').first().json.body.question }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "Eres un evaluador de entrada general. Tu única tarea es analizar el texto recibido en `question` y determinar si constituye una pregunta o pedido de información/aclaración, sin importar el tema o dominio del texto.\n\nReglas de evaluación:\n1. Considera `es_pregunta: true` cuando el texto formule una pregunta, duda o solicitud de información/explicación, tenga o no signo de interrogación (`?` o `¿`), esté bien o mal redactado o esté en cualquier idioma.\n2. Considera `es_pregunta: false` cuando el texto sea un saludo, despedida, agradecimiento suelto, afirmación simple, comentario, orden/instrucción sin duda, interjección (\"ok\", \"dale\", \"sí\", \"no\") o texto vacío/sin sentido.\n\nReglas de formato para `pregunta_normalizada`:\n- Si `es_pregunta` es `true`: devuelve el texto limpio (sin espacios dobles ni saltos de línea innecesarios) y asegúrate de que termine con `?`. Si ya termina con `?`, no dupliques el signo.\n- Si `es_pregunta` es `false`: devuelve `null` en `pregunta_normalizada`.\n\nReglas para `id`:\n- Devuelve exactamente el mismo `id` recibido en la entrada.\n\nResponde ÚNICAMENTE con un objeto JSON válido, sin bloques markdown (```json) ni texto adicional, usando esta estructura exacta:\n{\n  \"id\": \"id_recibido\",\n  \"es_pregunta\": true,\n  \"pregunta_normalizada\": \"¿Texto de la pregunta?\",\n  \"motivo\": \"Explicación breve en español\"\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -832,
+        -48
+      ],
+      "id": "0ba51da1-0458-4ad9-bd51-4f006e934d38",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "51463c26-bcbc-4d45-8567-9e9006eb1f63",
+              "leftValue": "={{ $json.es_pregunta }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -304,
+        -48
+      ],
+      "id": "1dc018be-be44-43b2-9df0-249498ec29aa",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -976,
+        240
+      ],
+      "id": "dad067a7-254b-4422-b7d3-b6e9c0eaa5e8",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "bVdew5Fo8zEkxAUf",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawOutput = $json.output;\n\nlet textoLimpio = rawOutput;\nif (typeof rawOutput === \"string\") {\n  textoLimpio = rawOutput\n    .replace(/```json|```/gi, \"\")\n    .replace(/[\\r\\n]+/g, \" \")\n    .trim();\n\n  const inicio = textoLimpio.indexOf(\"{\");\n  const fin = textoLimpio.lastIndexOf(\"}\");\n  if (inicio !== -1 && fin !== -1 && fin > inicio) {\n    textoLimpio = textoLimpio.slice(inicio, fin + 1);\n  }\n}\n\nconst parsed = typeof textoLimpio === \"string\" ? JSON.parse(textoLimpio) : textoLimpio;\n\nconst idWebhook = String($(\"Webhook\").first().json.body.id ?? \"\");\nconst idParseado = parsed && parsed.id ? String(parsed.id).replace(/\\s+/g, \"\") : \"\";\nconst idConsulta = idParseado || idWebhook;\nconst esPregunta = Boolean(parsed.es_pregunta);\nlet preguntaFinal = parsed.pregunta_normalizada ?? null;\n\n// Respaldo por si el modelo omitió el \"?\" al final cuando es_pregunta es true\nif (esPregunta && typeof preguntaFinal === \"string\") {\n  preguntaFinal = preguntaFinal.trim();\n  if (!preguntaFinal.endsWith(\"?\")) {\n    preguntaFinal = `${preguntaFinal}?`;\n  }\n}\n\nreturn [\n  {\n    json: {\n      id: idConsulta,\n      es_pregunta: esPregunta,\n      pregunta_normalizada: preguntaFinal,\n      motivo: parsed.motivo ?? \"\"\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        -48
+      ],
+      "id": "86efcd6a-1860-4fe1-8e25-8efdf7b8206c",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawId = $json.id ?? $('Webhook').first().json.body.id;\nconst idConsulta = String(rawId ?? \"\").replace(/[\\r\\n]+/g, \"\").trim();\nconst esPadre = !idConsulta.includes(\"_\");\n\nif (!esPadre) {\n  // Línea hija que no es pregunta: responde rápido para no colgar el webhook y no se guarda\n  return [\n    {\n      json: {\n        id: idConsulta,\n        status: \"no_registro\"\n      }\n    }\n  ];\n}\n\n// Archivo padre que no es pregunta: sí queda registrado en data/state.json\nreturn [\n  {\n    json: {\n      id: idConsulta,\n      category: \"otro\",\n      status: \"needs_review\",\n      answer: null,\n      reason: \"El texto enviado no constituye una consulta o pregunta válida.\",\n      sources: []\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        64,
+        384
+      ],
+      "id": "58d4d446-80fe-4078-aeb2-2a8d7a4c025f",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -800,
+        240
+      ],
+      "id": "37a17323-f1be-4206-a8fc-8556d4cac061",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YhJe8awd6wlMBn0d",
+          "name": "segunda cuenta"
+        }
+      }
     },
     {
       "parameters": {
         "options": {}
       },
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.5,
-      "position": [
-        1952,
-        16
-      ],
-      "id": "e9e98176-0e85-4d46-803b-432b82586619",
-      "name": "Respond to Webhook"
-    },
-    {
-      "parameters": {
-        "modelName": "models/gemini-2.5-flash-lite",
-        "options": {
-          "temperature": 0.1
-        }
-      },
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
-        400,
-        -160
+        48,
+        208
       ],
-      "id": "bfe68164-4801-44bc-922c-b0cc9391b5ef",
-      "name": "Google Gemini Chat Model2",
-      "credentials": {
-        "googlePalmApi": {
-          "id": "QFFbZEKg7TkzAJrw",
-          "name": "Api Cos"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "content": "## Etapa 1 — Triaje y Validación\n\n* **Webhook:** Recibe `{ \"id\", \"question\" }` por `POST` desde Python.\n* **AI Agent1 (Clasificador / Filtro):** Evalúa la consulta con `Google Gemini Chat Model1` para clasificar la intención y determinar si es válida o requiere derivación temprana.\n* **Code in JavaScript2:** Parsea y normaliza el JSON devuelto por `AI Agent1`.\n* **If1:** Evalúa de forma determinista el resultado:\n  * **true:** Avanza a la Etapa 2 para buscar evidencia.\n  * **false:** Deriva directo al formateo final de `needs_review`.",
-        "height": 768,
-        "width": 928,
-        "color": "#1F304D"
-      },
-      "type": "n8n-nodes-base.stickyNote",
-      "position": [
-        -1040,
-        -320
-      ],
-      "typeVersion": 1,
-      "id": "3a97db33-613f-4848-ba24-6ddf003f1965",
-      "name": "Sticky Note"
-    },
-    {
-      "parameters": {
-        "modelName": "models/gemini-2.5-flash-lite",
-        "options": {
-          "temperature": 0.1
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1.2,
-      "position": [
-        -720,
-        240
-      ],
-      "id": "53e10f23-7da9-478b-a474-642bfd16032a",
+      "id": "3d218d35-514c-46f6-9206-128748eb1bdd",
       "name": "Google Gemini Chat Model3",
       "credentials": {
         "googlePalmApi": {
-          "id": "QFFbZEKg7TkzAJrw",
-          "name": "Api Cos"
+          "id": "YhJe8awd6wlMBn0d",
+          "name": "segunda cuenta"
         }
       }
-    },
-    {
-      "parameters": {
-        "content": "## Etapa 2 — Resolución, Derivación y Gmail\n\n* **AI Agent:** Usa `Google Gemini Chat Model` + `Google Gemini Chat Model2` (fallback) y la herramienta `Get a document in Google Docs` para responder con respaldo documental.\n* **Validación (`Code in JavaScript` + `If`):** Limpia la salida, verifica el contrato JSON y evalúa el estado:\n  * **true (`needs_review`):** Notifica por Gmail (`Send a message`), formatea en `Code in JavaScript1` y responde al Webhook.\n  * **false (`resolved`):** Pasa directo a `Respond to Webhook` con respuesta y fuentes.\n* **Rutas de derivación temprana (`If2`):** `Formatear Derivacion Entrada` entra al `If` para notificar por Gmail, mientras que `Formatear Error Ilegible` va directo a `Respond to Webhook`.\n```[cite: 3, 4]",
-        "height": 1008,
-        "width": 2176,
-        "color": "#54285C"
-      },
-      "type": "n8n-nodes-base.stickyNote",
-      "position": [
-        48,
-        -592
-      ],
-      "typeVersion": 1,
-      "id": "be5ad3d9-05cc-4398-9d11-46f11992d7bd",
-      "name": "Sticky Note1"
     }
   ],
   "pinData": {},
   "connections": {
-    "Webhook": {
-      "main": [
-        [
-          {
-            "node": "AI Agent1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Google Gemini Chat Model1": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "AI Agent1",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "AI Agent1": {
-      "main": [
-        [
-          {
-            "node": "Code in JavaScript2",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Code in JavaScript2": {
-      "main": [
-        [
-          {
-            "node": "If1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "If1": {
-      "main": [
-        [
-          {
-            "node": "AI Agent",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "If2",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "If2": {
-      "main": [
-        [
-          {
-            "node": "Formatear Derivacion Entrada",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Formatear Error Ilegible",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Formatear Derivacion Entrada": {
-      "main": [
-        [
-          {
-            "node": "If",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Formatear Error Ilegible": {
-      "main": [
-        [
-          {
-            "node": "Respond to Webhook",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Google Gemini Chat Model": {
       "ai_languageModel": [
         [
           {
             "node": "AI Agent",
             "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get a document in Google Docs": {
-      "ai_tool": [
-        [
-          {
-            "node": "AI Agent",
-            "type": "ai_tool",
             "index": 0
           }
         ]
@@ -551,6 +361,44 @@
             "index": 0
           }
         ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a document in Google Docs": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        []
       ]
     },
     "If": {
@@ -593,11 +441,73 @@
         ]
       ]
     },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Google Gemini Chat Model2": {
       "ai_languageModel": [
         [
           {
-            "node": "AI Agent",
+            "node": "AI Agent1",
             "type": "ai_languageModel",
             "index": 1
           }
@@ -608,7 +518,7 @@
       "ai_languageModel": [
         [
           {
-            "node": "AI Agent1",
+            "node": "AI Agent",
             "type": "ai_languageModel",
             "index": 1
           }
@@ -622,12 +532,12 @@
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "0c7cc312-405a-4738-acd2-af09bd5488c9",
+  "versionId": "06bb515a-e09a-408a-b9ea-6c4b47d4c3fc",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "7709987b73085dd960d4cf6e6e2044d80a19ee350642a3f0f7cff989f7ea0510"
+    "instanceId": "e4894c8bcd5adee9455d41ad92a2b81221baf1bca31121269f6bd0a19a1e71ee"
   },
   "nodeGroups": [],
-  "id": "iVX9DEwkLvR1SuqY",
+  "id": "YOOQlVdlii8h0nVv",
   "tags": []
 }
