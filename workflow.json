@@ -277,7 +277,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const rawId = $json.id ?? $('Webhook').first().json.body.id;\nconst idConsulta = String(rawId ?? \"\").replace(/[\\r\\n]+/g, \"\").trim();\nconst esPadre = !idConsulta.includes(\"_\");\n\nif (!esPadre) {\n  // Línea hija que no es pregunta: responde rápido para no colgar el webhook y no se guarda\n  return [\n    {\n      json: {\n        id: idConsulta,\n        status: \"no_registro\"\n      }\n    }\n  ];\n}\n\n// Archivo padre que no es pregunta: sí queda registrado en data/state.json\nreturn [\n  {\n    json: {\n      id: idConsulta,\n      category: \"otro\",\n      status: \"needs_review\",\n      answer: null,\n      reason: \"El texto enviado no constituye una consulta o pregunta válida.\",\n      sources: []\n    }\n  }\n];"
+        "jsCode": "const rawId = $json.id ?? $('Webhook').first().json.body?.id ?? '';\nconst idConsulta = String(rawId).replace(/[\\r\\n]+/g, ' ').trim();\nreturn [{\n  json: {\n    id: idConsulta,\n    status: 'no_registro'\n  }\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -532,12 +532,13 @@
     "binaryMode": "separate",
     "availableInMCP": true
   },
-  "versionId": "06bb515a-e09a-408a-b9ea-6c4b47d4c3fc",
+  "versionId": "416759aa-a866-4fc2-a29e-3bbbc99fba19",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "e4894c8bcd5adee9455d41ad92a2b81221baf1bca31121269f6bd0a19a1e71ee"
   },
   "nodeGroups": [],
   "id": "YOOQlVdlii8h0nVv",
-  "tags": []
+  "tags": [],
+  "versionCounter": 180
 }
