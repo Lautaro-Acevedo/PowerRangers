@@ -37,8 +37,6 @@ El flujo de procesamiento se divide en tres carriles de responsabilidad, tal com
 <br>
 
 ## Decisiones
-## Justifiquen estado, clasificación, fundamentación, persistencia y errores. Registren alternativas consideradas.
-## Decisiones
 
 ### 1. Gestión de estados
 * **Decisión:** Implementar tres estados finales/operativos explícitos e indexados por el identificador de la consulta (`id`): `resolved` y `needs_review` (devueltos por n8n) y `error` (registrado localmente por Python ante fallos técnicos).
